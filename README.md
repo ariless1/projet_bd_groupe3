@@ -24,7 +24,16 @@ Pour les équipes, on a séparé deux associations :
 - DIRIGER, qui indique le capitaine. Un booléen "est_capitaine" dans JOUEUR aurait permis d'avoir 0 ou 2 capitaines dans la même équipe. Avec la cardinalité 1,1 côté EQUIPE, il y en a forcément un seul.
 
 ## 4. Événements et épreuves (Phat)
+Un événement est créé par un seul organisateur, d'où la cardinalité 1,1 côté EVENEMENT dans CREER_EVT. Un joueur ou une équipe ne peuvent donc pas créer d'événement, car seuls les organisateurs sont reliés à cette association. Une équipe peut s'inscrire à plusieurs événements et un événement accueille plusieurs équipes : S_INSCRIRE est donc une association 0,n - 0,n, qui porte la date d'inscription.
 
+Pour la disqualification, on aurait pu ajouter un simple booléen "est_disqualifie" dans S_INSCRIRE. On a préféré une association DISQUALIFIER entre ORGANISATEUR, EQUIPE et EVENEMENT, car elle conserve la date et le motif, et permet de savoir quel organisateur a pris la décision. L'inscription reste conservée dans l'historique et l'équipe est simplement retirée du classement de l'événement.
+
+Pour les épreuves, on a séparé deux associations :
+
+-PROPOSER, qui relie une épreuve à son événement. Une épreuve appartient à un seul événement (1,1) et un événement propose au moins une épreuve (1,n).
+-CREER_EPR, qui indique l'organisateur auteur de l'épreuve. La cardinalité 1,1 côté EPREUVE garantit qu'elle a toujours un créateur.
+
+La difficulté est un attribut d'EPREUVE plutôt qu'une entité, car c'est une simple valeur (facile, moyen ou difficile) qui n'a pas d'informations propres. Une entité n'aurait de l'intérêt que si on devait lui associer une description ou un barème. Cette limite à trois valeurs est une contrainte qu'un MCD ne peut pas représenter : elle est donc précisée dans la section 7. Le flag est stocké sous forme hachée (hash_flag), comme le mot de passe, pour qu'il ne soit jamais conservé en clair.
 ## 5. Soumissions et indices (Kilyan)
 
 Pour les soumissions, on a utilisé une entité SOUMISSION plutôt qu'une association entre JOUEUR et EPREUVE. Avec une association, l'identifiant aurait été le couple (joueur, épreuve), donc un joueur n'aurait pu tenter une épreuve qu'une seule fois, alors que le sujet dit qu'il peut faire plusieurs tentatives. Avec son propre identifiant (id_soumission), chaque tentative est gardée à part avec sa date et heure, le flag proposé et le résultat (est_valide).
