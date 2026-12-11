@@ -18,6 +18,8 @@ association étudiante de cybersécurité.
 
 MCD réalisé avec Looping (fichier source : MCD/MCD\_CTF.loo ).
 
+![MCD](MCD/MCD_CTF.png)
+
 
 
 \## 3. Participants et équipes (Ariles)
@@ -68,13 +70,46 @@ Pour les équipes, on a séparé deux associations :
 
 \## 5. Soumissions et indices (Kylian)
 
+Pour les soumissions, on a utilisé une entité SOUMISSION plutôt qu'une association entre JOUEUR et EPREUVE. Avec une association, l'identifiant aurait été le couple (joueur, épreuve), donc un joueur n'aurait pu tenter une épreuve qu'une seule fois, alors que le sujet dit qu'il peut faire plusieurs tentatives. Avec son propre identifiant (id_soumission), chaque tentative est gardée à part avec sa date et heure, le flag proposé et le résultat (est_valide).
+
+SOUMISSION est reliée à JOUEUR par SOUMETTRE et à EPREUVE par CONCERNER, avec 1,1 côté SOUMISSION à chaque fois : une tentative est faite par un seul joueur et porte sur une seule épreuve. On ne l'a pas reliée à EQUIPE ni à EVENEMENT, l'équipe se retrouve à partir du joueur (APPARTENIR) et l'événement à partir de l'épreuve (PROPOSER).
+
+Le flag proposé est gardé tel quel parce que le sujet le demande. Du coup, pour une soumission valide, le vrai flag se retrouve en clair dans la base alors que celui de l'épreuve est haché. Sur une vraie plateforme il faudrait le hacher lui aussi.
+
+Les indices sont une entité INDICE (texte et coût) reliée à EPREUVE par COMPORTER : une épreuve a de 0 à n indices et un indice appartient à une seule épreuve. Le déblocage est une association DEBLOQUER entre EQUIPE et INDICE, avec la date de déblocage. Ici une association suffit, contrairement aux soumissions : une équipe ne débloque un indice qu'une fois, donc le couple (équipe, indice) identifie bien un déblocage. On l'a mise sur EQUIPE et pas sur JOUEUR car c'est le score de l'équipe qui perd le coût de l'indice.
+
+Pour le domaine, un simple attribut texte dans EPREUVE aurait pu suffire. On a préféré une entité DOMAINE identifiée par son nom, vu que le sujet dit que les domaines ont un nom unique. Elle est reliée à EPREUVE par RELEVER (1,1 côté épreuve, 0,n côté domaine). Comme ça la liste des domaines est fixe, on n'a pas "Crypto" sur une épreuve et "Cryptographie" sur une autre, et on peut créer un domaine avant d'avoir des épreuves dedans.
+
 
 
 \## 6. Respect de la 3FN
 
+On a vérifié les trois formes normales sur l'ensemble du MCD.
+
+- 1FN : chaque attribut ne contient qu'une valeur. Par exemple les membres d'une équipe ne sont pas une liste dans EQUIPE, ils passent par APPARTENIR.
+- 2FN : dans S_INSCRIRE et DEBLOQUER, l'attribut dépend des deux entités reliées et pas d'une seule. date_inscription_evt dépend de l'équipe et de l'événement, date_deblocage de l'équipe et de l'indice.
+- 3FN : aucun attribut ne dépend d'un autre attribut qui n'est pas l'identifiant. C'est pour ça que SOUMISSION ne contient ni l'événement (il se déduit de l'épreuve) ni l'équipe (elle se déduit du joueur). Même chose pour INDICE qui ne contient pas l'événement.
+
+Le score et le classement ne sont pas stockés. Ils se calculent avec les soumissions valides, les points des épreuves et le coût des indices débloqués. Si on les stockait il faudrait les mettre à jour à chaque soumission ou déblocage, et ils pourraient devenir faux, par exemple si un organisateur change les points d'une épreuve.
+
+Par contre on garde est_valide dans SOUMISSION, même si on pourrait le retrouver en comparant le hash du flag proposé avec hash_flag. C'est le résultat au moment de la tentative : si le flag d'une épreuve est corrigé plus tard, les anciennes tentatives gardent leur résultat. En plus le sujet demande de le conserver.
+
 
 
 \## 7. Contraintes non représentables dans le MCD
+
+Certaines règles du sujet ne peuvent pas être représentées avec les cardinalités. Elles seront à gérer dans la base (contraintes SQL) ou dans l'application :
+
+- une équipe a 5 membres maximum. Sur APPARTENIR on a 1,n côté EQUIPE, le maximum de 5 n'apparaît pas.
+- le capitaine doit faire partie de l'équipe qu'il dirige. DIRIGER et APPARTENIR sont deux associations séparées, rien ne les lie dans le MCD.
+- un joueur ne peut soumettre que pour les épreuves d'un événement auquel son équipe est inscrite (S_INSCRIRE).
+- une soumission doit être faite pendant l'événement, entre date_heure_debut et date_heure_fin.
+- une épreuve n'est comptée qu'une fois dans le score d'une équipe, même si plusieurs membres la valident.
+- une équipe ne peut débloquer que des indices d'épreuves d'un événement où elle est inscrite.
+- une équipe disqualifiée n'apparaît plus dans le classement de l'événement.
+- en cas d'égalité, l'équipe qui a atteint son score en premier est devant. Ça se calcule avec les dates des soumissions et des déblocages.
+- la difficulté ne peut valoir que facile, moyen ou difficile, et la fin d'un événement doit être après son début.
+- le pseudo, l'email et le nom d'équipe sont uniques, ça ne se voit pas sur le schéma.
 
 
 
