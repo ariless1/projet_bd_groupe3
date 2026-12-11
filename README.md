@@ -1,74 +1,31 @@
-\# Projet BDD – Plateforme CTF
+# Projet BDD – Plateforme CTF
 
+Groupe 3 : Ariles, Phat, Kilyan
 
+## 1. Choix du sujet
 
-Groupe 3 : Ariles, Phat, Kylian
+Nous avons choisi le sujet n°1 : la plateforme de CTF (Capture The Flag) d'une association étudiante de cybersécurité.
 
+## 2. Capture du MCD
 
-
-\## 1. Choix du sujet
-
-Nous avons choisi le sujet n°1 : la plateforme de CTF (Capture The Flag) d'une
-
-association étudiante de cybersécurité.
-
-
-
-\## 2. Capture du MCD
-
-MCD réalisé avec Looping (fichier source : MCD/MCD\_CTF.loo ).
+MCD réalisé avec Looping (fichier source : MCD/MCD_CTF.loo ).
 
 ![MCD](MCD/MCD_CTF.png)
 
+## 3. Participants et équipes (Ariles)
 
+Un participant est soit un joueur, soit un organisateur. On a donc utilisé un héritage (PARTICIPANT, avec JOUEUR et ORGANISATEUR en dessous). On aurait pu mettre un simple attribut "role" dans PARTICIPANT, mais dans ce cas rien n'empêcherait un organisateur de rejoindre une équipe ou de soumettre un flag. Avec l'héritage, seuls les joueurs sont reliés aux équipes et seuls les organisateurs créent des événements.
 
-\## 3. Participants et équipes (Ariles)
-
-
-
-Un participant est soit un joueur, soit un organisateur. On a donc utilisé un
-
-héritage (PARTICIPANT, avec JOUEUR et ORGANISATEUR en dessous). On aurait pu
-
-mettre un simple attribut "role" dans PARTICIPANT, mais dans ce cas rien
-
-n'empêcherait un organisateur de rejoindre une équipe ou de soumettre un flag.
-
-Avec l'héritage, seuls les joueurs sont reliés aux équipes et seuls les
-
-organisateurs créent des événements.
-
-
-
-On a gardé un identifiant numérique pour PARTICIPANT, même si le pseudo et
-
-l'email sont uniques : ils peuvent être modifiés par l'utilisateur, alors que
-
-l'identifiant ne change jamais. Le mot de passe n'est pas stocké, seulement son
-
-hash (chaîne de taille fixe). Le pays est facultatif.
-
-
+On a gardé un identifiant numérique pour PARTICIPANT, même si le pseudo et l'email sont uniques : ils peuvent être modifiés par l'utilisateur, alors que l'identifiant ne change jamais. Le mot de passe n'est pas stocké, seulement son hash (chaîne de taille fixe). Le pays est facultatif.
 
 Pour les équipes, on a séparé deux associations :
 
-\- APPARTENIR, qui relie un joueur à son équipe, avec la date à laquelle il l'a
+- APPARTENIR, qui relie un joueur à son équipe, avec la date à laquelle il l'a rejointe. Un joueur a 0 ou 1 équipe, et une équipe a au moins 1 membre.
+- DIRIGER, qui indique le capitaine. Un booléen "est_capitaine" dans JOUEUR aurait permis d'avoir 0 ou 2 capitaines dans la même équipe. Avec la cardinalité 1,1 côté EQUIPE, il y en a forcément un seul.
 
-&#x20; rejointe. Un joueur a 0 ou 1 équipe, et une équipe a au moins 1 membre.
+## 4. Événements et épreuves (Phat)
 
-\- DIRIGER, qui indique le capitaine. Un booléen "est\_capitaine" dans JOUEUR
-
-&#x20; aurait permis d'avoir 0 ou 2 capitaines dans la même équipe. Avec la
-
-&#x20; cardinalité 1,1 côté EQUIPE, il y en a forcément un seul.
-
-
-
-\## 4. Événements et épreuves (Phat)
-
-
-
-\## 5. Soumissions et indices (Kylian)
+## 5. Soumissions et indices (Kilyan)
 
 Pour les soumissions, on a utilisé une entité SOUMISSION plutôt qu'une association entre JOUEUR et EPREUVE. Avec une association, l'identifiant aurait été le couple (joueur, épreuve), donc un joueur n'aurait pu tenter une épreuve qu'une seule fois, alors que le sujet dit qu'il peut faire plusieurs tentatives. Avec son propre identifiant (id_soumission), chaque tentative est gardée à part avec sa date et heure, le flag proposé et le résultat (est_valide).
 
@@ -80,9 +37,7 @@ Les indices sont une entité INDICE (texte et coût) reliée à EPREUVE par COMP
 
 Pour le domaine, un simple attribut texte dans EPREUVE aurait pu suffire. On a préféré une entité DOMAINE identifiée par son nom, vu que le sujet dit que les domaines ont un nom unique. Elle est reliée à EPREUVE par RELEVER (1,1 côté épreuve, 0,n côté domaine). Comme ça la liste des domaines est fixe, on n'a pas "Crypto" sur une épreuve et "Cryptographie" sur une autre, et on peut créer un domaine avant d'avoir des épreuves dedans.
 
-
-
-\## 6. Respect de la 3FN
+## 6. Respect de la 3FN
 
 On a vérifié les trois formes normales sur l'ensemble du MCD.
 
@@ -94,9 +49,7 @@ Le score et le classement ne sont pas stockés. Ils se calculent avec les soumis
 
 Par contre on garde est_valide dans SOUMISSION, même si on pourrait le retrouver en comparant le hash du flag proposé avec hash_flag. C'est le résultat au moment de la tentative : si le flag d'une épreuve est corrigé plus tard, les anciennes tentatives gardent leur résultat. En plus le sujet demande de le conserver.
 
-
-
-\## 7. Contraintes non représentables dans le MCD
+## 7. Contraintes non représentables dans le MCD
 
 Certaines règles du sujet ne peuvent pas être représentées avec les cardinalités. Elles seront à gérer dans la base (contraintes SQL) ou dans l'application :
 
@@ -111,7 +64,4 @@ Certaines règles du sujet ne peuvent pas être représentées avec les cardinal
 - la difficulté ne peut valoir que facile, moyen ou difficile, et la fin d'un événement doit être après son début.
 - le pseudo, l'email et le nom d'équipe sont uniques, ça ne se voit pas sur le schéma.
 
-
-
-\## 8. Améliorations (bonus)
-
+## 8. Améliorations (bonus)
